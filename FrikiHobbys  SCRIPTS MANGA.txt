@@ -1,0 +1,581 @@
+--FrikiHobbys SCRIPTS MANGA
+/* ==========================================================
+   FRIKIHOBBYS - MODULO MANGA
+   CREACION DE TABLAS
+   SQL SERVER EXPRESS
+   ========================================================== */
+
+
+/* ==========================================================
+   1. FICMANGA
+   Obras de manga
+   ========================================================== */
+
+CREATE TABLE dbo.FicManga
+(
+    mangaCodigo INT IDENTITY(1,1) NOT NULL,
+    mangaNombre NVARCHAR(500) NOT NULL,
+    mangaRutaPortada NVARCHAR(500) NULL,
+    mangaFechaEstreno DATE NULL,
+    mangaSinopsis NVARCHAR(MAX) NULL,
+
+    CONSTRAINT PK_FicManga
+        PRIMARY KEY (mangaCodigo)
+);
+GO
+
+
+/* ==========================================================
+   2. FICMANGACONTENIDO
+   Series, tomos unicos y One-shot
+   ========================================================== */
+
+CREATE TABLE dbo.FicMangaContenido
+(
+    mangaContenidoCodigo INT IDENTITY(1,1) NOT NULL,
+    mangaContenidoManga INT NOT NULL,
+    mangaContenidoTipo INT NOT NULL,
+    mangaContenidoNombre NVARCHAR(500) NOT NULL,
+    mangaContenidoRutaPortada NVARCHAR(500) NULL,
+    mangaContenidoCapitulos INT NULL,
+    mangaContenidoTomos INT NULL,
+    mangaContenidoFechaEstreno DATE NULL,
+
+    CONSTRAINT PK_FicMangaContenido
+        PRIMARY KEY (mangaContenidoCodigo),
+
+    CONSTRAINT FK_FicMangaContenido_FicManga
+        FOREIGN KEY (mangaContenidoManga)
+        REFERENCES dbo.FicManga(mangaCodigo),
+
+    CONSTRAINT CK_FicMangaContenido_Tipo
+        CHECK (mangaContenidoTipo BETWEEN 1 AND 3),
+
+    CONSTRAINT CK_FicMangaContenido_Capitulos
+        CHECK (
+            mangaContenidoCapitulos IS NULL
+            OR mangaContenidoCapitulos > 0
+        ),
+
+    CONSTRAINT CK_FicMangaContenido_Tomos
+        CHECK (
+            mangaContenidoTomos IS NULL
+            OR mangaContenidoTomos > 0
+        )
+);
+GO
+
+
+/* ==========================================================
+   3. FICMANGASEGUIMIENTO
+   Seguimiento personal del contenido
+   ========================================================== */
+
+CREATE TABLE dbo.FicMangaSeguimiento
+(
+    mangaSeguimientoCodigo INT IDENTITY(1,1) NOT NULL,
+    mangaSeguimientoContenido INT NOT NULL,
+    mangaSeguimientoFecha DATE NOT NULL,
+    mangaSeguimientoNota INT NULL,
+    mangaSeguimientoOpinion NVARCHAR(MAX) NULL,
+    mangaSeguimientoFavorito BIT NOT NULL
+        CONSTRAINT DF_FicMangaSeguimiento_Favorito DEFAULT (0),
+
+    CONSTRAINT PK_FicMangaSeguimiento
+        PRIMARY KEY (mangaSeguimientoCodigo),
+
+    CONSTRAINT FK_FicMangaSeguimiento_Contenido
+        FOREIGN KEY (mangaSeguimientoContenido)
+        REFERENCES dbo.FicMangaContenido(mangaContenidoCodigo),
+
+    CONSTRAINT UQ_FicMangaSeguimiento_Contenido
+        UNIQUE (mangaSeguimientoContenido),
+
+    CONSTRAINT CK_FicMangaSeguimiento_Nota
+        CHECK (
+            mangaSeguimientoNota IS NULL
+            OR mangaSeguimientoNota BETWEEN 1 AND 11
+        )
+);
+GO
+
+
+/* ==========================================================
+   4. FICMANGAGENERO
+   Relacion entre mangas y generos
+   ========================================================== */
+
+CREATE TABLE dbo.FicMangaGenero
+(
+    mangaGeneroManga INT NOT NULL,
+    mangaGeneroGenero INT NOT NULL,
+
+    CONSTRAINT PK_FicMangaGenero
+        PRIMARY KEY (mangaGeneroManga, mangaGeneroGenero),
+
+    CONSTRAINT FK_FicMangaGenero_FicManga
+        FOREIGN KEY (mangaGeneroManga)
+        REFERENCES dbo.FicManga(mangaCodigo),
+
+    CONSTRAINT FK_FicMangaGenero_FicGenero
+        FOREIGN KEY (mangaGeneroGenero)
+        REFERENCES dbo.FicGenero(generoCodigo)
+);
+GO
+
+
+/* ==========================================================
+   5. FICMANGAGUIONISTA
+   Relacion entre mangas y guionistas
+   ========================================================== */
+
+CREATE TABLE dbo.FicMangaGuionista
+(
+    mangaGuionistaManga INT NOT NULL,
+    mangaGuionistaGuionista INT NOT NULL,
+
+    CONSTRAINT PK_FicMangaGuionista
+        PRIMARY KEY (
+            mangaGuionistaManga,
+            mangaGuionistaGuionista
+        ),
+
+    CONSTRAINT FK_FicMangaGuionista_FicManga
+        FOREIGN KEY (mangaGuionistaManga)
+        REFERENCES dbo.FicManga(mangaCodigo),
+
+    CONSTRAINT FK_FicMangaGuionista_FicGuionista
+        FOREIGN KEY (mangaGuionistaGuionista)
+        REFERENCES dbo.FicGuionista(guionistaCodigo)
+);
+GO
+
+
+/* ==========================================================
+   6. FICMANGADIBUJANTE
+   Relacion entre mangas y dibujantes
+   ========================================================== */
+
+CREATE TABLE dbo.FicMangaDibujante
+(
+    mangaDibujanteManga INT NOT NULL,
+    mangaDibujanteDibujante INT NOT NULL,
+
+    CONSTRAINT PK_FicMangaDibujante
+        PRIMARY KEY (
+            mangaDibujanteManga,
+            mangaDibujanteDibujante
+        ),
+
+    CONSTRAINT FK_FicMangaDibujante_FicManga
+        FOREIGN KEY (mangaDibujanteManga)
+        REFERENCES dbo.FicManga(mangaCodigo),
+
+    CONSTRAINT FK_FicMangaDibujante_FicDibujante
+        FOREIGN KEY (mangaDibujanteDibujante)
+        REFERENCES dbo.FicDibujante(dibujanteCodigo)
+);
+GO
+
+
+/* ==========================================================
+   7. FICMANGARELACION
+   Relaciones entre mangas
+   ========================================================== */
+
+CREATE TABLE dbo.FicMangaRelacion
+(
+    mangaRelacionCodigo INT IDENTITY(1,1) NOT NULL,
+    mangaRelacionOrigen INT NOT NULL,
+    mangaRelacionDestino INT NOT NULL,
+    mangaRelacionTipo INT NOT NULL,
+
+    CONSTRAINT PK_FicMangaRelacion
+        PRIMARY KEY (mangaRelacionCodigo),
+
+    CONSTRAINT FK_FicMangaRelacion_Origen
+        FOREIGN KEY (mangaRelacionOrigen)
+        REFERENCES dbo.FicManga(mangaCodigo),
+
+    CONSTRAINT FK_FicMangaRelacion_Destino
+        FOREIGN KEY (mangaRelacionDestino)
+        REFERENCES dbo.FicManga(mangaCodigo),
+
+    CONSTRAINT FK_FicMangaRelacion_FicRelacionTipo
+        FOREIGN KEY (mangaRelacionTipo)
+        REFERENCES dbo.FicRelacionTipo(relacionTipoCodigo),
+
+    CONSTRAINT CK_FicMangaRelacion_Distintos
+        CHECK (mangaRelacionOrigen <> mangaRelacionDestino),
+
+    CONSTRAINT UQ_FicMangaRelacion
+        UNIQUE (
+            mangaRelacionOrigen,
+            mangaRelacionDestino,
+            mangaRelacionTipo
+        )
+);
+GO
+
+/* ==========================================================
+   FRIKIHOBBYS - MODULO MANGA
+   PROPIEDADES EXTENDIDAS
+   ========================================================== */
+
+
+/* ==========================================================
+   FICMANGA
+   ========================================================== */
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Almacena las obras y franquicias de manga.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicManga';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador unico del manga.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicManga',
+    @level2type = N'COLUMN', @level2name = N'mangaCodigo';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Nombre de la obra de manga.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicManga',
+    @level2type = N'COLUMN', @level2name = N'mangaNombre';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Ruta de la imagen de portada general del manga.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicManga',
+    @level2type = N'COLUMN', @level2name = N'mangaRutaPortada';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Fecha de publicacion original del manga.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicManga',
+    @level2type = N'COLUMN', @level2name = N'mangaFechaEstreno';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Sinopsis general de la obra de manga.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicManga',
+    @level2type = N'COLUMN', @level2name = N'mangaSinopsis';
+GO
+
+
+/* ==========================================================
+   FICMANGACONTENIDO
+   ========================================================== */
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Almacena los diferentes contenidos pertenecientes a una obra de manga.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaContenido';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador unico del contenido de manga.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaContenido',
+    @level2type = N'COLUMN', @level2name = N'mangaContenidoCodigo';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador del manga al que pertenece el contenido.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaContenido',
+    @level2type = N'COLUMN', @level2name = N'mangaContenidoManga';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Tipo de contenido: 1 Serie, 2 Tomo unico, 3 One-shot.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaContenido',
+    @level2type = N'COLUMN', @level2name = N'mangaContenidoTipo';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Nombre del contenido de manga.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaContenido',
+    @level2type = N'COLUMN', @level2name = N'mangaContenidoNombre';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Ruta de la imagen de portada del contenido.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaContenido',
+    @level2type = N'COLUMN', @level2name = N'mangaContenidoRutaPortada';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Numero de capitulos del contenido.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaContenido',
+    @level2type = N'COLUMN', @level2name = N'mangaContenidoCapitulos';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Numero de tomos del contenido.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaContenido',
+    @level2type = N'COLUMN', @level2name = N'mangaContenidoTomos';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Fecha de publicacion del contenido.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaContenido',
+    @level2type = N'COLUMN', @level2name = N'mangaContenidoFechaEstreno';
+GO
+
+
+/* ==========================================================
+   FICMANGASEGUIMIENTO
+   ========================================================== */
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Almacena el seguimiento personal de los contenidos de manga terminados.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaSeguimiento';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador unico del seguimiento.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaSeguimiento',
+    @level2type = N'COLUMN', @level2name = N'mangaSeguimientoCodigo';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Contenido de manga que se ha terminado.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaSeguimiento',
+    @level2type = N'COLUMN', @level2name = N'mangaSeguimientoContenido';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Fecha en la que se termino el contenido.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaSeguimiento',
+    @level2type = N'COLUMN', @level2name = N'mangaSeguimientoFecha';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Valoracion personal del 1 al 11: 1 Horrible, 2 Muy Malo, 3 Malo, 4 Regular, 5 Normal, 6 Bien, 7 Notable, 8 Bueno, 9 Muy Bueno, 10 Obra Maestra, 11 Interesante.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaSeguimiento',
+    @level2type = N'COLUMN', @level2name = N'mangaSeguimientoNota';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Opinion personal sobre el contenido.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaSeguimiento',
+    @level2type = N'COLUMN', @level2name = N'mangaSeguimientoOpinion';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Indica si el contenido esta marcado como favorito. 0 No, 1 Si.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaSeguimiento',
+    @level2type = N'COLUMN', @level2name = N'mangaSeguimientoFavorito';
+GO
+
+
+/* ==========================================================
+   FICMANGAGENERO
+   ========================================================== */
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Relaciona las obras de manga con sus generos.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaGenero';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador de la obra de manga.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaGenero',
+    @level2type = N'COLUMN', @level2name = N'mangaGeneroManga';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador del genero asociado al manga.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaGenero',
+    @level2type = N'COLUMN', @level2name = N'mangaGeneroGenero';
+GO
+
+
+/* ==========================================================
+   FICMANGAGUIONISTA
+   ========================================================== */
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Relaciona las obras de manga con sus guionistas. Permite varios guionistas por obra.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaGuionista';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador de la obra de manga.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaGuionista',
+    @level2type = N'COLUMN', @level2name = N'mangaGuionistaManga';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador del guionista asociado al manga.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaGuionista',
+    @level2type = N'COLUMN', @level2name = N'mangaGuionistaGuionista';
+GO
+
+
+/* ==========================================================
+   FICMANGADIBUJANTE
+   ========================================================== */
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Relaciona las obras de manga con sus dibujantes. Permite varios dibujantes por obra.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaDibujante';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador de la obra de manga.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaDibujante',
+    @level2type = N'COLUMN', @level2name = N'mangaDibujanteManga';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador del dibujante asociado al manga.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaDibujante',
+    @level2type = N'COLUMN', @level2name = N'mangaDibujanteDibujante';
+GO
+
+
+/* ==========================================================
+   FICMANGARELACION
+   ========================================================== */
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Almacena las relaciones existentes entre diferentes obras de manga.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaRelacion';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador unico de la relacion.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaRelacion',
+    @level2type = N'COLUMN', @level2name = N'mangaRelacionCodigo';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Obra de manga desde la que se establece la relacion.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaRelacion',
+    @level2type = N'COLUMN', @level2name = N'mangaRelacionOrigen';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Obra de manga con la que se establece la relacion.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaRelacion',
+    @level2type = N'COLUMN', @level2name = N'mangaRelacionDestino';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Tipo de relacion existente entre las dos obras de manga.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaRelacion',
+    @level2type = N'COLUMN', @level2name = N'mangaRelacionTipo';
+GO
+
+USE [FrikiHobbys]
+GO
+
+/* ==========================================================
+   8. FICMANGAVOLUMEN
+   Portadas de los volumenes de cada contenido de manga
+   ========================================================== */
+
+CREATE TABLE dbo.FicMangaVolumen
+(
+    mangaVolumenCodigo INT IDENTITY(1,1) NOT NULL,
+    mangaVolumenContenido INT NOT NULL,
+    mangaVolumenNumero INT NOT NULL,
+    mangaVolumenRutaPortada NVARCHAR(500) NULL,
+
+    CONSTRAINT PK_FicMangaVolumen
+        PRIMARY KEY (mangaVolumenCodigo),
+
+    CONSTRAINT FK_FicMangaVolumen_FicMangaContenido
+        FOREIGN KEY (mangaVolumenContenido)
+        REFERENCES dbo.FicMangaContenido(mangaContenidoCodigo),
+
+    CONSTRAINT UQ_FicMangaVolumen_Contenido_Numero
+        UNIQUE (mangaVolumenContenido, mangaVolumenNumero),
+
+    CONSTRAINT CK_FicMangaVolumen_Numero
+        CHECK (mangaVolumenNumero > 0)
+);
+GO
+
+
+/* ==========================================================
+   PROPIEDADES EXTENDIDAS - FICMANGAVOLUMEN
+   ========================================================== */
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Almacena las portadas de los volumenes pertenecientes a cada contenido de manga.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaVolumen';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador unico del volumen.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaVolumen',
+    @level2type = N'COLUMN', @level2name = N'mangaVolumenCodigo';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador del contenido de manga al que pertenece el volumen.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaVolumen',
+    @level2type = N'COLUMN', @level2name = N'mangaVolumenContenido';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Numero del volumen que se mostrara como Tomo 1, Tomo 2, etc.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaVolumen',
+    @level2type = N'COLUMN', @level2name = N'mangaVolumenNumero';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Ruta de la imagen de portada del volumen.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicMangaVolumen',
+    @level2type = N'COLUMN', @level2name = N'mangaVolumenRutaPortada';
+GO
+

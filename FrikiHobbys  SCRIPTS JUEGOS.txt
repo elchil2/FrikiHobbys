@@ -1,0 +1,543 @@
+--FrikiHobbys SCRIPTS JUEGOS
+
+
+/* =====================================================
+   MÓDULO JUEGOS - CREACIÓN DE TABLAS
+   ===================================================== */
+
+-- 1. FRANQUICIAS DE JUEGOS
+CREATE TABLE dbo.FicJuego
+(
+    juegoCodigo INT IDENTITY(1,1) NOT NULL,
+    juegoNombre NVARCHAR(500) NOT NULL,
+    juegoRutaPortada NVARCHAR(500) NULL,
+    juegoSinopsis NVARCHAR(MAX) NULL,
+
+    CONSTRAINT PK_FicJuego
+        PRIMARY KEY (juegoCodigo)
+);
+GO
+
+
+-- 2. CONTENIDO DE JUEGOS
+CREATE TABLE dbo.FicJuegoContenido
+(
+    juegoContenidoCodigo INT IDENTITY(1,1) NOT NULL,
+    juegoContenidoJuego INT NOT NULL,
+    juegoContenidoNombre NVARCHAR(500) NOT NULL,
+    juegoContenidoRutaPortada NVARCHAR(500) NULL,
+    juegoContenidoFechaEstreno DATE NULL,
+    juegoContenidoDesarrolladora NVARCHAR(500) NULL,
+    juegoContenidoDistribuidora NVARCHAR(500) NULL,
+
+    CONSTRAINT PK_FicJuegoContenido
+        PRIMARY KEY (juegoContenidoCodigo),
+
+    CONSTRAINT FK_FicJuegoContenido_FicJuego
+        FOREIGN KEY (juegoContenidoJuego)
+        REFERENCES dbo.FicJuego (juegoCodigo)
+);
+GO
+
+
+-- 3. SEGUIMIENTO DE JUEGOS
+CREATE TABLE dbo.FicJuegoSeguimiento
+(
+    juegoSeguimientoCodigo INT IDENTITY(1,1) NOT NULL,
+    juegoSeguimientoContenido INT NOT NULL,
+    juegoSeguimientoFecha DATE NOT NULL,
+    juegoSeguimientoNota INT NULL,
+    juegoSeguimientoOpinion NVARCHAR(MAX) NULL,
+    juegoSeguimientoFavorito BIT NOT NULL
+        CONSTRAINT DF_FicJuegoSeguimiento_Favorito DEFAULT (0),
+
+    CONSTRAINT PK_FicJuegoSeguimiento
+        PRIMARY KEY (juegoSeguimientoCodigo),
+
+    CONSTRAINT FK_FicJuegoSeguimiento_FicJuegoContenido
+        FOREIGN KEY (juegoSeguimientoContenido)
+        REFERENCES dbo.FicJuegoContenido (juegoContenidoCodigo),
+
+    CONSTRAINT UQ_FicJuegoSeguimiento_Contenido
+        UNIQUE (juegoSeguimientoContenido),
+
+    CONSTRAINT CK_FicJuegoSeguimiento_Nota
+        CHECK (
+            juegoSeguimientoNota IS NULL
+            OR juegoSeguimientoNota BETWEEN 1 AND 11
+        )
+);
+GO
+
+
+-- 4. GÉNEROS DE JUEGOS
+CREATE TABLE dbo.FicJuegoGenero
+(
+    juegoGeneroJuego INT NOT NULL,
+    juegoGeneroGenero INT NOT NULL,
+
+    CONSTRAINT PK_FicJuegoGenero
+        PRIMARY KEY (juegoGeneroJuego, juegoGeneroGenero),
+
+    CONSTRAINT FK_FicJuegoGenero_FicJuegoContenido
+        FOREIGN KEY (juegoGeneroJuego)
+        REFERENCES dbo.FicJuegoContenido (juegoContenidoCodigo),
+
+    CONSTRAINT FK_FicJuegoGenero_FicGenero
+        FOREIGN KEY (juegoGeneroGenero)
+        REFERENCES dbo.FicGenero (generoCodigo)
+);
+GO
+
+
+-- 5. RELACIONES ENTRE JUEGOS
+CREATE TABLE dbo.FicJuegoRelacion
+(
+    juegoRelacionCodigo INT IDENTITY(1,1) NOT NULL,
+    juegoRelacionOrigen INT NOT NULL,
+    juegoRelacionDestino INT NOT NULL,
+    juegoRelacionTipo INT NOT NULL,
+
+    CONSTRAINT PK_FicJuegoRelacion
+        PRIMARY KEY (juegoRelacionCodigo),
+
+    CONSTRAINT FK_FicJuegoRelacion_Origen
+        FOREIGN KEY (juegoRelacionOrigen)
+        REFERENCES dbo.FicJuegoContenido (juegoContenidoCodigo),
+
+    CONSTRAINT FK_FicJuegoRelacion_Destino
+        FOREIGN KEY (juegoRelacionDestino)
+        REFERENCES dbo.FicJuegoContenido (juegoContenidoCodigo),
+
+    CONSTRAINT FK_FicJuegoRelacion_FicRelacionTipo
+        FOREIGN KEY (juegoRelacionTipo)
+        REFERENCES dbo.FicRelacionTipo (relacionTipoCodigo),
+
+    CONSTRAINT CK_FicJuegoRelacion_Distintos
+        CHECK (juegoRelacionOrigen <> juegoRelacionDestino),
+
+    CONSTRAINT UQ_FicJuegoRelacion_Relacion
+        UNIQUE (
+            juegoRelacionOrigen,
+            juegoRelacionDestino,
+            juegoRelacionTipo
+        )
+);
+GO
+
+
+-- 6. PLATAFORMAS DE JUEGOS
+CREATE TABLE dbo.FicJuegoContenidoPlataforma
+(
+    juegoContenidoPlataformaJuego INT NOT NULL,
+    juegoContenidoPlataformaPlataforma INT NOT NULL,
+
+    CONSTRAINT PK_FicJuegoContenidoPlataforma
+        PRIMARY KEY (
+            juegoContenidoPlataformaJuego,
+            juegoContenidoPlataformaPlataforma
+        ),
+
+    CONSTRAINT FK_FicJuegoContenidoPlataforma_FicJuegoContenido
+        FOREIGN KEY (juegoContenidoPlataformaJuego)
+        REFERENCES dbo.FicJuegoContenido (juegoContenidoCodigo),
+
+    CONSTRAINT FK_FicJuegoContenidoPlataforma_FicPlataforma
+        FOREIGN KEY (juegoContenidoPlataformaPlataforma)
+        REFERENCES dbo.FicPlataforma (plataformaCodigo)
+);
+GO
+
+/* =====================================================
+   MÓDULO JUEGOS - PROPIEDADES EXTENDIDAS
+   ===================================================== */
+
+
+-- =====================================================
+-- 1. TABLA: FicJuego
+-- =====================================================
+
+-- Descripción de la tabla
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Almacena las franquicias de videojuegos.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuego';
+GO
+
+-- Columna: juegoCodigo
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador único de la franquicia de videojuegos.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuego',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoCodigo';
+GO
+
+-- Columna: juegoNombre
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Nombre de la franquicia de videojuegos.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuego',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoNombre';
+GO
+
+-- Columna: juegoRutaPortada
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Ruta de almacenamiento de la portada general de la franquicia.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuego',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoRutaPortada';
+GO
+
+-- Columna: juegoSinopsis
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Descripción general o sinopsis de la franquicia de videojuegos.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuego',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoSinopsis';
+GO
+
+
+-- =====================================================
+-- 2. TABLA: FicJuegoContenido
+-- =====================================================
+
+-- Descripción de la tabla
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Almacena los videojuegos individuales que pertenecen a las diferentes franquicias.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoContenido';
+GO
+
+-- Columna: juegoContenidoCodigo
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador único del videojuego individual.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoContenido',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoContenidoCodigo';
+GO
+
+-- Columna: juegoContenidoJuego
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador de la franquicia a la que pertenece el videojuego.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoContenido',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoContenidoJuego';
+GO
+
+-- Columna: juegoContenidoNombre
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Nombre del videojuego individual.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoContenido',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoContenidoNombre';
+GO
+
+-- Columna: juegoContenidoRutaPortada
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Ruta de almacenamiento de la portada del videojuego individual.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoContenido',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoContenidoRutaPortada';
+GO
+
+-- Columna: juegoContenidoFechaEstreno
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Fecha de lanzamiento original del videojuego.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoContenido',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoContenidoFechaEstreno';
+GO
+
+-- Columna: juegoContenidoDesarrolladora
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Nombre de la empresa encargada del desarrollo del videojuego.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoContenido',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoContenidoDesarrolladora';
+GO
+
+-- Columna: juegoContenidoDistribuidora
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Nombre de la empresa encargada de la distribución del videojuego.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoContenido',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoContenidoDistribuidora';
+GO
+
+
+-- =====================================================
+-- 3. TABLA: FicJuegoSeguimiento
+-- =====================================================
+
+-- Descripción de la tabla
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Almacena el seguimiento personal de los videojuegos terminados, incluyendo fecha, nota, opinión y estado de favorito.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoSeguimiento';
+GO
+
+-- Columna: juegoSeguimientoCodigo
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador único del registro de seguimiento.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoSeguimiento',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoSeguimientoCodigo';
+GO
+
+-- Columna: juegoSeguimientoContenido
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador del videojuego al que pertenece el seguimiento. Cada videojuego solo puede tener un registro de seguimiento.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoSeguimiento',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoSeguimientoContenido';
+GO
+
+-- Columna: juegoSeguimientoFecha
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Fecha en la que se terminó el videojuego.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoSeguimiento',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoSeguimientoFecha';
+GO
+
+-- Columna: juegoSeguimientoNota
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Nota personal del videojuego, con valores comprendidos entre 1 y 11. La nota puede quedar sin especificar.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoSeguimiento',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoSeguimientoNota';
+GO
+
+-- Columna: juegoSeguimientoOpinion
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Opinión personal del videojuego. Campo opcional.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoSeguimiento',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoSeguimientoOpinion';
+GO
+
+-- Columna: juegoSeguimientoFavorito
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Indica si el videojuego está marcado como favorito (0 = No, 1 = Sí). Por defecto, su valor es 0.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoSeguimiento',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoSeguimientoFavorito';
+GO
+
+
+-- =====================================================
+-- 4. TABLA: FicJuegoGenero
+-- =====================================================
+
+-- Descripción de la tabla
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Relaciona los videojuegos individuales con los géneros correspondientes. Permite asignar varios géneros a un mismo videojuego.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoGenero';
+GO
+
+-- Columna: juegoGeneroJuego
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador del videojuego individual asociado al género.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoGenero',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoGeneroJuego';
+GO
+
+-- Columna: juegoGeneroGenero
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador del género asociado al videojuego.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoGenero',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoGeneroGenero';
+GO
+
+
+-- =====================================================
+-- 5. TABLA: FicJuegoRelacion
+-- =====================================================
+
+-- Descripción de la tabla
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Almacena las relaciones existentes entre videojuegos individuales, como secuelas, precuelas, remakes o spin-offs.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoRelacion';
+GO
+
+-- Columna: juegoRelacionCodigo
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador único de la relación entre videojuegos.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoRelacion',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoRelacionCodigo';
+GO
+
+-- Columna: juegoRelacionOrigen
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador del videojuego desde el que se establece la relación.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoRelacion',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoRelacionOrigen';
+GO
+
+-- Columna: juegoRelacionDestino
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador del videojuego con el que se establece la relación.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoRelacion',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoRelacionDestino';
+GO
+
+-- Columna: juegoRelacionTipo
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador del tipo de relación existente entre los dos videojuegos.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoRelacion',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoRelacionTipo';
+GO
+
+
+-- =====================================================
+-- 6. TABLA: FicJuegoContenidoPlataforma
+-- =====================================================
+
+-- Descripción de la tabla
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Relaciona los videojuegos individuales con las plataformas en las que están disponibles. Permite asociar un videojuego a varias plataformas.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoContenidoPlataforma';
+GO
+
+-- Columna: juegoContenidoPlataformaJuego
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador del videojuego individual asociado a la plataforma.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoContenidoPlataforma',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoContenidoPlataformaJuego';
+GO
+
+-- Columna: juegoContenidoPlataformaPlataforma
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador de la plataforma en la que está disponible el videojuego.',
+    @level0type = N'SCHEMA',
+    @level0name = N'dbo',
+    @level1type = N'TABLE',
+    @level1name = N'FicJuegoContenidoPlataforma',
+    @level2type = N'COLUMN',
+    @level2name = N'juegoContenidoPlataformaPlataforma';
+GO

@@ -1,0 +1,508 @@
+--FrikiHobbys SCRIPTS ANIME
+
+/* ==========================================================
+   FRIKIHOBBYS - MODULO ANIME
+   CREACION DE TABLAS
+   ========================================================== */
+
+
+/* ==========================================================
+   1. FICANIME
+   Franquicias de anime
+   ========================================================== */
+
+CREATE TABLE dbo.FicAnime
+(
+    animeCodigo INT IDENTITY(1,1) NOT NULL,
+    animeNombre NVARCHAR(500) NOT NULL,
+    animeRutaPortada NVARCHAR(500) NULL,
+    animeFechaEstreno DATE NULL,
+    animeSinopsis NVARCHAR(MAX) NULL,
+
+    CONSTRAINT PK_FicAnime
+        PRIMARY KEY (animeCodigo)
+);
+GO
+
+
+/* ==========================================================
+   2. FICANIMECONTENIDO
+   Temporadas, peliculas, OVA, ONA y especiales
+   ========================================================== */
+
+CREATE TABLE dbo.FicAnimeContenido
+(
+    animeContenidoCodigo INT IDENTITY(1,1) NOT NULL,
+    animeContenidoAnime INT NOT NULL,
+    animeContenidoTipo INT NOT NULL,
+    animeContenidoNombre NVARCHAR(500) NOT NULL,
+    animeContenidoTemporadaNumero INT NULL,
+    animeContenidoRutaPortada NVARCHAR(500) NULL,
+    animeContenidoEpisodios INT NULL,
+    animeContenidoDuracionMinutos INT NULL,
+    animeContenidoFechaEstreno DATE NULL,
+
+    CONSTRAINT PK_FicAnimeContenido
+        PRIMARY KEY (animeContenidoCodigo),
+
+    CONSTRAINT FK_FicAnimeContenido_FicAnime
+        FOREIGN KEY (animeContenidoAnime)
+        REFERENCES dbo.FicAnime(animeCodigo),
+
+    CONSTRAINT CK_FicAnimeContenido_Tipo
+        CHECK (animeContenidoTipo BETWEEN 1 AND 5),
+
+    CONSTRAINT CK_FicAnimeContenido_Temporada
+        CHECK (
+            animeContenidoTemporadaNumero IS NULL
+            OR animeContenidoTemporadaNumero > 0
+        ),
+
+    CONSTRAINT CK_FicAnimeContenido_Episodios
+        CHECK (
+            animeContenidoEpisodios IS NULL
+            OR animeContenidoEpisodios > 0
+        ),
+
+    CONSTRAINT CK_FicAnimeContenido_Duracion
+        CHECK (
+            animeContenidoDuracionMinutos IS NULL
+            OR animeContenidoDuracionMinutos > 0
+        )
+);
+GO
+
+
+/* ==========================================================
+   3. FICANIMESEGUIMIENTO
+   Seguimiento personal del contenido
+   ========================================================== */
+
+CREATE TABLE dbo.FicAnimeSeguimiento
+(
+    animeSeguimientoCodigo INT IDENTITY(1,1) NOT NULL,
+    animeSeguimientoContenido INT NOT NULL,
+    animeSeguimientoFecha DATE NOT NULL,
+    animeSeguimientoNota INT NULL,
+    animeSeguimientoOpinion NVARCHAR(MAX) NULL,
+    animeSeguimientoFavorito BIT NOT NULL
+        CONSTRAINT DF_FicAnimeSeguimiento_Favorito DEFAULT (0),
+
+    CONSTRAINT PK_FicAnimeSeguimiento
+        PRIMARY KEY (animeSeguimientoCodigo),
+
+    CONSTRAINT FK_FicAnimeSeguimiento_Contenido
+        FOREIGN KEY (animeSeguimientoContenido)
+        REFERENCES dbo.FicAnimeContenido(animeContenidoCodigo),
+
+    CONSTRAINT UQ_FicAnimeSeguimiento_Contenido
+        UNIQUE (animeSeguimientoContenido),
+
+    CONSTRAINT CK_FicAnimeSeguimiento_Nota
+        CHECK (
+            animeSeguimientoNota IS NULL
+            OR animeSeguimientoNota BETWEEN 1 AND 11
+        )
+);
+GO
+
+
+/* ==========================================================
+   4. FICANIMEGENERO
+   Relacion entre franquicias y generos
+   ========================================================== */
+
+CREATE TABLE dbo.FicAnimeGenero
+(
+    animeGeneroAnime INT NOT NULL,
+    animeGeneroGenero INT NOT NULL,
+
+    CONSTRAINT PK_FicAnimeGenero
+        PRIMARY KEY (animeGeneroAnime, animeGeneroGenero),
+
+    CONSTRAINT FK_FicAnimeGenero_FicAnime
+        FOREIGN KEY (animeGeneroAnime)
+        REFERENCES dbo.FicAnime(animeCodigo)
+);
+GO
+
+
+/* ==========================================================
+   5. FICANIMERELACION
+   Relaciones entre franquicias de anime
+   ========================================================== */
+
+CREATE TABLE dbo.FicAnimeRelacion
+(
+    animeRelacionCodigo INT IDENTITY(1,1) NOT NULL,
+    animeRelacionOrigen INT NOT NULL,
+    animeRelacionDestino INT NOT NULL,
+    animeRelacionTipo INT NOT NULL,
+
+    CONSTRAINT PK_FicAnimeRelacion
+        PRIMARY KEY (animeRelacionCodigo),
+
+    CONSTRAINT FK_FicAnimeRelacion_Origen
+        FOREIGN KEY (animeRelacionOrigen)
+        REFERENCES dbo.FicAnime(animeCodigo),
+
+    CONSTRAINT FK_FicAnimeRelacion_Destino
+        FOREIGN KEY (animeRelacionDestino)
+        REFERENCES dbo.FicAnime(animeCodigo),
+
+    CONSTRAINT CK_FicAnimeRelacion_Distintos
+        CHECK (animeRelacionOrigen <> animeRelacionDestino),
+
+    CONSTRAINT UQ_FicAnimeRelacion
+        UNIQUE (
+            animeRelacionOrigen,
+            animeRelacionDestino,
+            animeRelacionTipo
+        )
+);
+GO
+
+
+/* ==========================================================
+   6. FICANIMEESTUDIO
+   Estudios de animacion
+   ========================================================== */
+
+CREATE TABLE dbo.FicAnimeEstudio
+(
+    animeEstudioCodigo INT IDENTITY(1,1) NOT NULL,
+    animeEstudioNombre NVARCHAR(500) NOT NULL,
+
+    CONSTRAINT PK_FicAnimeEstudio
+        PRIMARY KEY (animeEstudioCodigo),
+
+    CONSTRAINT UQ_FicAnimeEstudio_Nombre
+        UNIQUE (animeEstudioNombre)
+);
+GO
+
+
+/* ==========================================================
+   7. FICANIMEESTUDIORELACION
+   Relacion entre contenidos y estudios
+   ========================================================== */
+
+CREATE TABLE dbo.FicAnimeEstudioRelacion
+(
+    animeEstudioRelacionContenido INT NOT NULL,
+    animeEstudioRelacionEstudio INT NOT NULL,
+
+    CONSTRAINT PK_FicAnimeEstudioRelacion
+        PRIMARY KEY (
+            animeEstudioRelacionContenido,
+            animeEstudioRelacionEstudio
+        ),
+
+    CONSTRAINT FK_FicAnimeEstudioRelacion_Contenido
+        FOREIGN KEY (animeEstudioRelacionContenido)
+        REFERENCES dbo.FicAnimeContenido(animeContenidoCodigo),
+
+    CONSTRAINT FK_FicAnimeEstudioRelacion_Estudio
+        FOREIGN KEY (animeEstudioRelacionEstudio)
+        REFERENCES dbo.FicAnimeEstudio(animeEstudioCodigo)
+);
+GO
+
+/* ==========================================================
+   FRIKIHOBBYS - MODULO ANIME
+   PROPIEDADES EXTENDIDAS
+   ========================================================== */
+
+
+/* ==========================================================
+   FICANIME
+   ========================================================== */
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Almacena las franquicias de anime.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnime';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador unico de la franquicia de anime.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnime',
+    @level2type = N'COLUMN', @level2name = N'animeCodigo';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Nombre de la franquicia de anime.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnime',
+    @level2type = N'COLUMN', @level2name = N'animeNombre';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Ruta de la imagen de portada de la franquicia.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnime',
+    @level2type = N'COLUMN', @level2name = N'animeRutaPortada';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Fecha de estreno original de la franquicia.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnime',
+    @level2type = N'COLUMN', @level2name = N'animeFechaEstreno';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Sinopsis general de la franquicia.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnime',
+    @level2type = N'COLUMN', @level2name = N'animeSinopsis';
+GO
+
+
+/* ==========================================================
+   FICANIMECONTENIDO
+   ========================================================== */
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Almacena los diferentes contenidos pertenecientes a una franquicia de anime.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeContenido';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador unico del contenido.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeContenido',
+    @level2type = N'COLUMN', @level2name = N'animeContenidoCodigo';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador de la franquicia a la que pertenece el contenido.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeContenido',
+    @level2type = N'COLUMN', @level2name = N'animeContenidoAnime';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Tipo de contenido: 1 Temporada, 2 Pelicula, 3 OVA, 4 ONA, 5 Especial.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeContenido',
+    @level2type = N'COLUMN', @level2name = N'animeContenidoTipo';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Nombre del contenido.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeContenido',
+    @level2type = N'COLUMN', @level2name = N'animeContenidoNombre';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Numero de temporada cuando corresponda.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeContenido',
+    @level2type = N'COLUMN', @level2name = N'animeContenidoTemporadaNumero';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Ruta de la imagen de portada del contenido.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeContenido',
+    @level2type = N'COLUMN', @level2name = N'animeContenidoRutaPortada';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Numero total de episodios del contenido.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeContenido',
+    @level2type = N'COLUMN', @level2name = N'animeContenidoEpisodios';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Duracion en minutos por episodio o duracion total de la pelicula o contenido.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeContenido',
+    @level2type = N'COLUMN', @level2name = N'animeContenidoDuracionMinutos';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Fecha de estreno del contenido.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeContenido',
+    @level2type = N'COLUMN', @level2name = N'animeContenidoFechaEstreno';
+GO
+
+
+/* ==========================================================
+   FICANIMESEGUIMIENTO
+   ========================================================== */
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Almacena el seguimiento personal de los contenidos de anime terminados.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeSeguimiento';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador unico del seguimiento.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeSeguimiento',
+    @level2type = N'COLUMN', @level2name = N'animeSeguimientoCodigo';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Contenido de anime que se ha terminado.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeSeguimiento',
+    @level2type = N'COLUMN', @level2name = N'animeSeguimientoContenido';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Fecha en la que se termino el contenido.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeSeguimiento',
+    @level2type = N'COLUMN', @level2name = N'animeSeguimientoFecha';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Valoracion personal del 1 al 11: 1 Horrible, 2 Muy Malo, 3 Malo, 4 Regular, 5 Normal, 6 Bien, 7 Notable, 8 Bueno, 9 Muy Bueno, 10 Obra Maestra, 11 Interesante.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeSeguimiento',
+    @level2type = N'COLUMN', @level2name = N'animeSeguimientoNota';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Opinion personal sobre el contenido.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeSeguimiento',
+    @level2type = N'COLUMN', @level2name = N'animeSeguimientoOpinion';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Indica si el contenido esta marcado como favorito. 0 No, 1 Si.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeSeguimiento',
+    @level2type = N'COLUMN', @level2name = N'animeSeguimientoFavorito';
+GO
+
+
+/* ==========================================================
+   FICANIMEGENERO
+   ========================================================== */
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Relaciona las franquicias de anime con sus generos.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeGenero';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador de la franquicia de anime.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeGenero',
+    @level2type = N'COLUMN', @level2name = N'animeGeneroAnime';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador del genero asociado a la franquicia.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeGenero',
+    @level2type = N'COLUMN', @level2name = N'animeGeneroGenero';
+GO
+
+
+/* ==========================================================
+   FICANIMERELACION
+   ========================================================== */
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Almacena las relaciones existentes entre franquicias de anime.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeRelacion';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador unico de la relacion.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeRelacion',
+    @level2type = N'COLUMN', @level2name = N'animeRelacionCodigo';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Franquicia de anime desde la que se establece la relacion.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeRelacion',
+    @level2type = N'COLUMN', @level2name = N'animeRelacionOrigen';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Franquicia de anime con la que se establece la relacion.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeRelacion',
+    @level2type = N'COLUMN', @level2name = N'animeRelacionDestino';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Tipo de relacion existente entre las dos franquicias.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeRelacion',
+    @level2type = N'COLUMN', @level2name = N'animeRelacionTipo';
+GO
+
+
+/* ==========================================================
+   FICANIMEESTUDIO
+   ========================================================== */
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Almacena los estudios de animacion.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeEstudio';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador unico del estudio de animacion.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeEstudio',
+    @level2type = N'COLUMN', @level2name = N'animeEstudioCodigo';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Nombre del estudio de animacion. No puede repetirse.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeEstudio',
+    @level2type = N'COLUMN', @level2name = N'animeEstudioNombre';
+GO
+
+
+/* ==========================================================
+   FICANIMEESTUDIORELACION
+   ========================================================== */
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Relaciona los contenidos de anime con sus estudios de animacion.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeEstudioRelacion';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador del contenido de anime.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeEstudioRelacion',
+    @level2type = N'COLUMN', @level2name = N'animeEstudioRelacionContenido';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador del estudio de animacion.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicAnimeEstudioRelacion',
+    @level2type = N'COLUMN', @level2name = N'animeEstudioRelacionEstudio';
+GO

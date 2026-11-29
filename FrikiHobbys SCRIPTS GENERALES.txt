@@ -1,0 +1,240 @@
+--FrikiHobbys SCRIPTS GENERALES
+
+
+/* ==========================================================
+   FRIKIHOBBYS - TABLAS GENERALES
+   SQL SERVER EXPRESS
+   ========================================================== */
+
+
+/* ==========================================================
+   1. FICGENERO
+   Generos compartidos por los diferentes modulos
+   ========================================================== */
+
+CREATE TABLE dbo.FicGenero
+(
+    generoCodigo INT IDENTITY(1,1) NOT NULL,
+    generoNombre NVARCHAR(100) NOT NULL,
+
+    CONSTRAINT PK_FicGenero
+        PRIMARY KEY (generoCodigo),
+
+    CONSTRAINT UQ_FicGenero_Nombre
+        UNIQUE (generoNombre)
+);
+GO
+
+
+/* ==========================================================
+   2. FICRELACIONTIPO
+   Tipos de relaciones entre registros
+   ========================================================== */
+
+CREATE TABLE dbo.FicRelacionTipo
+(
+    relacionTipoCodigo INT IDENTITY(1,1) NOT NULL,
+    relacionTipoNombre NVARCHAR(500) NOT NULL,
+
+    CONSTRAINT PK_FicRelacionTipo
+        PRIMARY KEY (relacionTipoCodigo),
+
+    CONSTRAINT UQ_FicRelacionTipo_Nombre
+        UNIQUE (relacionTipoNombre)
+);
+GO
+
+
+/* ==========================================================
+   3. FICPLATAFORMA
+   Plataformas de videojuegos
+   ========================================================== */
+
+CREATE TABLE dbo.FicPlataforma
+(
+    plataformaCodigo INT IDENTITY(1,1) NOT NULL,
+    plataformaNombre NVARCHAR(500) NOT NULL,
+    plataformaFabricante NVARCHAR(500) NULL,
+
+    CONSTRAINT PK_FicPlataforma
+        PRIMARY KEY (plataformaCodigo),
+
+    CONSTRAINT UQ_FicPlataforma_Nombre
+        UNIQUE (plataformaNombre)
+);
+GO
+
+
+/* ==========================================================
+   4. FICGUIONISTA
+   Guionistas compartidos por los diferentes modulos
+   ========================================================== */
+
+CREATE TABLE dbo.FicGuionista
+(
+    guionistaCodigo INT IDENTITY(1,1) NOT NULL,
+    guionistaNombre NVARCHAR(500) NOT NULL,
+
+    CONSTRAINT PK_FicGuionista
+        PRIMARY KEY (guionistaCodigo),
+
+    CONSTRAINT UQ_FicGuionista_Nombre
+        UNIQUE (guionistaNombre)
+);
+GO
+
+
+/* ==========================================================
+   5. FICDIBUJANTE
+   Dibujantes compartidos por los diferentes modulos
+   ========================================================== */
+
+CREATE TABLE dbo.FicDibujante
+(
+    dibujanteCodigo INT IDENTITY(1,1) NOT NULL,
+    dibujanteNombre NVARCHAR(500) NOT NULL,
+
+    CONSTRAINT PK_FicDibujante
+        PRIMARY KEY (dibujanteCodigo),
+
+    CONSTRAINT UQ_FicDibujante_Nombre
+        UNIQUE (dibujanteNombre)
+);
+GO
+
+/* ==========================================================
+   PROPIEDADES EXTENDIDAS - FICGENERO
+   ========================================================== */
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Almacena los generos que pueden utilizar los diferentes modulos de FrikiHobbys.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicGenero';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador unico del genero.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicGenero',
+    @level2type = N'COLUMN', @level2name = N'generoCodigo';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Nombre del genero. No puede repetirse.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicGenero',
+    @level2type = N'COLUMN', @level2name = N'generoNombre';
+GO
+
+
+/* ==========================================================
+   PROPIEDADES EXTENDIDAS - FICRELACIONTIPO
+   ========================================================== */
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Almacena los tipos de relacion que pueden existir entre los registros de FrikiHobbys.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicRelacionTipo';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador unico del tipo de relacion.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicRelacionTipo',
+    @level2type = N'COLUMN', @level2name = N'relacionTipoCodigo';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Nombre del tipo de relacion. No puede repetirse.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicRelacionTipo',
+    @level2type = N'COLUMN', @level2name = N'relacionTipoNombre';
+GO
+
+
+/* ==========================================================
+   PROPIEDADES EXTENDIDAS - FICPLATAFORMA
+   ========================================================== */
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Almacena las plataformas utilizadas por los videojuegos de FrikiHobbys.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicPlataforma';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador unico de la plataforma.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicPlataforma',
+    @level2type = N'COLUMN', @level2name = N'plataformaCodigo';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Nombre de la plataforma. No puede repetirse.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicPlataforma',
+    @level2type = N'COLUMN', @level2name = N'plataformaNombre';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Nombre del fabricante de la plataforma. Es opcional.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicPlataforma',
+    @level2type = N'COLUMN', @level2name = N'plataformaFabricante';
+GO
+
+
+/* ==========================================================
+   PROPIEDADES EXTENDIDAS - FICGUIONISTA
+   ========================================================== */
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Almacena los guionistas de los diferentes contenidos de FrikiHobbys.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicGuionista';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador unico del guionista.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicGuionista',
+    @level2type = N'COLUMN', @level2name = N'guionistaCodigo';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Nombre del guionista. No puede repetirse.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicGuionista',
+    @level2type = N'COLUMN', @level2name = N'guionistaNombre';
+GO
+
+
+/* ==========================================================
+   PROPIEDADES EXTENDIDAS - FICDIBUJANTE
+   ========================================================== */
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Almacena los dibujantes de los diferentes contenidos de FrikiHobbys.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicDibujante';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Identificador unico del dibujante.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicDibujante',
+    @level2type = N'COLUMN', @level2name = N'dibujanteCodigo';
+
+EXEC sys.sp_addextendedproperty
+    @name = N'MS_Description',
+    @value = N'Nombre del dibujante. No puede repetirse.',
+    @level0type = N'SCHEMA', @level0name = N'dbo',
+    @level1type = N'TABLE', @level1name = N'FicDibujante',
+    @level2type = N'COLUMN', @level2name = N'dibujanteNombre';
+GO
+
